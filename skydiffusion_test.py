@@ -20,7 +20,7 @@ def create_argparser():
         image_width = 512,
         image_height = 512,
         text_prompt = '',
-        data_file_path = './test.csv',
+        data_file_path = './examples/examples.txt',
         batch_size = 4,
         result_dir = './results',
         logger_freq = 1,
@@ -28,8 +28,8 @@ def create_argparser():
         unconditional_guidance_scale = 9.0,
         num_gpus = 8,
         is_cvusa = False,
-        negative_prompt = ""
-        dataset_name = "CVACT"
+        negative_prompt = "",
+        dataset_name = "CVACT",
     )
     parser = argparse.ArgumentParser()
     add_dict_to_argparser(parser, defaults)

@@ -80,17 +80,20 @@ if __name__ == "__main__":
     pred_file_list = [f for f in sorted(os.listdir(result_dir)) if f[-len(pred_suffix):] == pred_suffix]
     assert len(gt_file_list) == len(pred_file_list)
     print(f'Totally {len(gt_file_list)} images to eval.')
+    evaluated_count = 0
+    skipped_count = 0
     for (gt_file, pred_file) in zip(gt_file_list, pred_file_list):
         if gt_file[:-len(gt_suffix)] != pred_file[:-len(pred_suffix)]:
-            print(gt_file, pred_file)
+            print(f'Mismatched pair skipped: {gt_file} vs {pred_file}')
+            skipped_count += 1
             continue
 
-        img_pred = cv2.imread(result_dir+'/'+pred_file)
+        img_pred = cv2.imread(os.path.join(result_dir, pred_file))
         img_pred = cv2.cvtColor(img_pred, cv2.COLOR_BGR2RGB).astype(np.float32)/255.0
-        img_gt = cv2.imread(result_dir+'/'+gt_file)
+        img_gt = cv2.imread(os.path.join(result_dir, gt_file))
         img_gt = cv2.cvtColor(img_gt, cv2.COLOR_BGR2RGB).astype(np.float32)/255.0
-        img_pred_gray = cv2.imread(result_dir+'/'+pred_file,0).astype(np.float32)/255.0
-        img_gt_gray = cv2.imread(result_dir+'/'+gt_file,0).astype(np.float32)/255.0
+        img_pred_gray = cv2.imread(os.path.join(result_dir, pred_file), 0).astype(np.float32)/255.0
+        img_gt_gray = cv2.imread(os.path.join(result_dir, gt_file), 0).astype(np.float32)/255.0
 
 
         pred_lpips = (img_pred - 0.5) / 0.5
@@ -108,10 +111,16 @@ if __name__ == "__main__":
         SSIM_score_avg = SSIM_score_avg + SSIM_score
         L1_score_avg = L1_score_avg + L1_score
         dist_avg = dist_avg + dist
-    PSNR_score_avg = PSNR_score_avg/len(gt_file_list)
-    SSIM_score_avg = SSIM_score_avg/len(gt_file_list)
-    L1_score_avg = L1_score_avg/len(gt_file_list)
-    dist_avg  = dist_avg /len(gt_file_list)
+        evaluated_count += 1
+
+    if evaluated_count == 0:
+        raise ValueError(f'No matched GT/prediction pairs found in {result_dir} (skipped={skipped_count}).')
+
+    PSNR_score_avg = PSNR_score_avg / evaluated_count
+    SSIM_score_avg = SSIM_score_avg / evaluated_count
+    L1_score_avg = L1_score_avg / evaluated_count
+    dist_avg = dist_avg / evaluated_count
+    print(f'Evaluated {evaluated_count}/{len(gt_file_list)} matched pairs (skipped={skipped_count}).')
     print('SSIM: ', SSIM_score_avg)
     print('PSNR: ', PSNR_score_avg)
     print('L1: ', L1_score_avg)

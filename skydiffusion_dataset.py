@@ -18,6 +18,8 @@ class SkyDataset(Dataset):
             print(is_cvusa)
             if not is_cvusa:
                 for line in f:
+                    if not line.strip():
+                        continue
                     segs = line.strip().split('\t')
                     # condition_name = os.path.basename()
                     dir_name, base_name = os.path.split(segs[1].strip())
@@ -41,6 +43,8 @@ class SkyDataset(Dataset):
                         })
             else:
                 for line in f:
+                    if not line.strip():
+                        continue
                     segs = line.strip().split(',')
                     basename = os.path.basename(segs[0].strip())
                     file_name, ext = os.path.splitext(basename)
@@ -100,8 +104,10 @@ class SkyDataset(Dataset):
         target = cv2.cvtColor(target, cv2.COLOR_BGR2RGB)
         target = cv2.resize(target, self.image_size)
 
-        # Normalize source images to [0, 1].
-        source = source.astype(np.float32) / 255.0
+        # Normalize source images to [0, 1] (CruvedBEV already outputs float values in [0, 1]).
+        source = source.astype(np.float32)
+        if source.max() > 1.0:
+            source = source / 255.0
 
         # Normalize target images to [-1, 1].
         target = (target.astype(np.float32) / 127.5) - 1.0

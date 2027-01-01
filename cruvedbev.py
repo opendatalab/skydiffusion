@@ -157,7 +157,7 @@ def Transformation_SVI(img_path, uv, H, W, resize_and_pad=False):
     # Process images 
 
     # Load and transform images
-    image = Image.open(img_path)
+    image = Image.open(img_path).convert('RGB')
 
     # Apply resize and pad preprocessing if the flag is set to True
     if resize_and_pad:
@@ -173,18 +173,20 @@ def Transformation_SVI(img_path, uv, H, W, resize_and_pad=False):
 
 def CruvedBEV(input_path, dataset="CVACT"):
 
-    # Set parameters for image processing（CVACT）
+    # Set parameters for image processing (CVACT / CVUSA)
     if dataset == "CVACT":
         S = 512           # Size parameter for the grid (Satellite size)
         H = 832           # Height of the input street image
         W = 1664          # Width of the input street image
         Camera_height = -1.5 # Camera height parameter for BEV transformation (Assume the difference between the ground height and the camera height)
+        resize_and_pad = False
     
     elif dataset == "CVUSA":
         S = 512           # Size parameter for the grid (Satellite size)
         H = 616           # Height of the input street image
         W = 1232          # Width of the input street image
         Camera_height = -1.5 # Camera height parameter for BEV transformation (Assume the difference between the ground height and the camera height)
+        resize_and_pad = True
     
     else:
         raise ValueError("The dataset must be one of [CVACT, CVUSA, VIGOR, G2A-3]")
@@ -192,11 +194,11 @@ def CruvedBEV(input_path, dataset="CVACT"):
     # Create a rotation tensor with all values set to 90 degrees (If North is in the center of Street View)
     rot = torch.tensor([90], dtype=torch.float32)
 
-    # Define the scale of meters per pixel （CVACT & CVUSA）
+    # Define the scale of meters per pixel (CVACT & CVUSA)
     meter_per_pixel = 0.06 
 
     # Compute UV coordinates for the satellite to ground transformation
     uv = BEV_transform(rot, S, H, W, meter_per_pixel, Camera_height)
 
     # Process images using the computed UV coordinates
-    Transformation_SVI(input_path, uv, H, W)
+    return Transformation_SVI(input_path, uv, H, W, resize_and_pad=resize_and_pad)
